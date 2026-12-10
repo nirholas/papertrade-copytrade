@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AccountTrade } from 'papertrade-sdk';
 import { describe, expect, it } from 'vitest';
-import { computeTradeStats, rankLeaders, toMs, tradeNetPnlUsd, usdOf, type LeaderRow } from '../src/stats.js';
+import { computeTradeStats, rankLeaders, toLeaderRow, toMs, tradeNetPnlUsd, usdOf, type LeaderRow } from '../src/stats.js';
 
 const raw = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/account-trades-rvw.json', import.meta.url)), 'utf8')) as { fetchedAtMs: number; items: AccountTrade[] };
 const trades = raw.items;
@@ -48,6 +48,36 @@ describe('helpers', () => {
   it('normalizes seconds and milliseconds timestamps', () => {
     expect(toMs(1_790_000_000)).toBe(1_790_000_000_000);
     expect(toMs(1_790_000_000_000)).toBe(1_790_000_000_000);
+  });
+});
+
+describe('toLeaderRow', () => {
+  const account = {
+    address: '0xABCDEF0000000000000000000000000000000001',
+    leaderboardName: null,
+    realizedPnl: '0',
+    totalWindowedPnl: '1000000000000000000',
+    totalVolume: '0',
+    lastActiveTs: 1_790_000_000,
+    currentBalance: '0',
+    currentQueued: '0',
+    currentOpenNotional: '0',
+    currentUnrealizedPnl: '0',
+    paperTotal: '0',
+    stakingRewards: '0',
+    _leaderboardRank: 1,
+  } as unknown as Parameters<typeof toLeaderRow>[0];
+  const stats = computeTradeStats([], '7d', 1_790_000_000_000);
+
+  it('reports no open-position count when the live leaderboard omits it, instead of undefined', () => {
+    const row = toLeaderRow(account, '7d', stats);
+    expect(row.openPositions).toBeNull();
+    expect(JSON.parse(JSON.stringify(row))).toHaveProperty('openPositions', null);
+  });
+
+  it('keeps the count when the leaderboard sends it', () => {
+    const row = toLeaderRow({ ...account, currentOpenPositionCount: 4 } as Parameters<typeof toLeaderRow>[0], '7d', stats);
+    expect(row.openPositions).toBe(4);
   });
 });
 

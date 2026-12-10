@@ -265,7 +265,7 @@ async function cmdLeaders(argv: string[]) {
         String(r.stats.trades),
         pct(r.stats.winRate),
         r.stats.avgLeverage === null ? '-' : `${r.stats.avgLeverage.toFixed(0)}x`,
-        String(r.openPositions),
+        r.openPositions === null ? '-' : String(r.openPositions),
         String(r.stats.liquidations),
         ago(r.lastActiveSec, now),
       ]),

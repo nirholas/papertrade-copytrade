@@ -60,7 +60,7 @@ function renderLeaders() {
         <td>${pct(s.winRate)}</td>
         <td class="${(s.liquidationRate ?? 0) > 0.1 ? 'hot' : ''}">${pct(s.liquidationRate)}</td>
         <td class="${(s.avgLeverage ?? 0) > 300 ? 'hot' : ''}">${s.avgLeverage === null ? 'n/a' : `${s.avgLeverage.toFixed(0)}x`}</td>
-        <td>${r.openPositions}</td>
+        <td>${r.openPositions ?? '-'}</td>
         <td>${esc(ago(r.lastActiveSec))}</td>
         <td><button class="btn small ghost" type="button" data-follow="${esc(r.address)}">Follow</button></td>
       </tr>`;

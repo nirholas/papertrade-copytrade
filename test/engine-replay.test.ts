@@ -22,12 +22,12 @@ interface Harness {
   feed(state: WalletState, kind: 'snapshot' | 'update', t: number): Promise<void>;
 }
 
-function harness(opts: { state?: PersistedState; overrides?: ConfigOverrides; leader?: string }): Harness {
+function harness(opts: { state?: PersistedState; overrides?: ConfigOverrides; leader?: string; tradingState?: (signal?: AbortSignal) => Promise<typeof trading> }): Harness {
   const logs: Array<Record<string, unknown>> = [];
   const log = createLogger({ json: true, level: 'debug', write: (line) => logs.push(JSON.parse(line)) });
   const state = opts.state ?? emptyPersistedState('dry-run', ACCOUNT, 0);
   const store = new StateStore(join(dir, 'state.json'));
-  const client = { http: { baseUrl: 'https://exchange.papertrade.xyz' }, tradingState: async () => trading } as unknown as PapertradeClient;
+  const client = { http: { baseUrl: 'https://exchange.papertrade.xyz' }, tradingState: opts.tradingState ?? (async () => trading) } as unknown as PapertradeClient;
   const trader = new PapertradeTrader({ user: ACCOUNT, client, session: createSessionKey(), nonceStorage: new StateNonceStorage(state.nonces, () => undefined) });
   let clock = 0;
   let handler: ((ws: WalletState, kind: 'snapshot' | 'update') => void) | undefined;
@@ -146,6 +146,27 @@ describe('engine replay of a recorded live leader stream', () => {
         expect(second.state.follower.mappings[m.key].status).toBe('closed');
       }
     }
+  });
+});
+
+describe('engine shutdown', () => {
+  const recording = loadRecording('leader-44fb-btc-pairs.jsonl');
+
+  it('does not log an internal_error when stop() aborts a request that is still in flight', async () => {
+    const h = harness({
+      overrides: { copyExisting: true },
+      tradingState: (signal) =>
+        new Promise((_resolve, reject) => {
+          const abort = () => reject(new DOMException('This operation was aborted', 'AbortError'));
+          if (signal?.aborted) abort();
+          else signal?.addEventListener('abort', abort);
+        }),
+    });
+    await h.engine.start();
+    const pending = h.feed(recording[0].state, recording[0].kind, recording[0].t);
+    await h.engine.stop();
+    await pending;
+    expect(count(h.logs, 'internal_error')).toBe(0);
   });
 });
 

@@ -123,7 +123,8 @@ export interface LeaderRow {
   realizedPnlUsd: number;
   volumeUsd: number;
   balanceUsd: number;
-  openPositions: number;
+  /** Null when the leaderboard response carries no open-position count (the live API currently omits it). */
+  openPositions: number | null;
   openNotionalUsd: number;
   unrealizedPnlUsd: number;
   /** Unix seconds of the wallet's last activity. */
@@ -141,7 +142,7 @@ export function toLeaderRow(account: LeaderboardAccount, window: LeaderboardWind
     realizedPnlUsd: usdOf(account.realizedPnl),
     volumeUsd: usdOf(account.totalVolume),
     balanceUsd: usdOf(account.currentBalance),
-    openPositions: account.currentOpenPositionCount,
+    openPositions: account.currentOpenPositionCount ?? null,
     openNotionalUsd: usdOf(account.currentOpenNotional),
     unrealizedPnlUsd: usdOf(account.currentUnrealizedPnl),
     lastActiveSec: account.lastActiveTs,

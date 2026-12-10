@@ -165,6 +165,8 @@ export class CopyEngine {
 
   private enqueue(job: () => Promise<void>) {
     this.queue = this.queue.then(job).catch((err) => {
+      // stop() aborts in-flight requests on purpose; that is a clean shutdown, not a failure.
+      if (this.stopController.signal.aborted && err instanceof Error && err.name === 'AbortError') return;
       this.log.error('internal_error', { message: err instanceof Error ? err.message : String(err) });
     });
   }
