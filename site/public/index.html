@@ -37,7 +37,9 @@
     <section class="hero">
       <h1>Mirror a leader. Keep every guardrail.</h1>
       <p class="lede">A command-line copier for Papertrade perps. It watches a leader's live wallet stream, opens and closes the same positions in your account with a trading-only session key, and stops at limits you set first. Dry run is the default.</p>
-      <pre class="install"><code>npx papertrade-copytrade leaders</code></pre>
+      <pre class="install"><code>git clone https://github.com/nirholas/papertrade-copytrade
+cd papertrade-copytrade &amp;&amp; npm install &amp;&amp; npm run build
+node dist/bin.js leaders</code></pre>
     </section>
 
     <section id="leaders" aria-labelledby="leaders-h">
@@ -142,7 +144,7 @@
           <div class="codebox"><pre id="out-json" tabindex="0"></pre><button class="btn small" type="button" data-copy="out-json">Copy</button></div>
           <h3>Then, when you have watched a dry run and accept the risk</h3>
           <div class="codebox"><pre id="out-live" tabindex="0"></pre><button class="btn small" type="button" data-copy="out-live">Copy</button></div>
-          <p class="help">Live mode asks you to type a confirmation phrase in an interactive terminal. Use <code>npx papertrade-copytrade check --config copytrade.config.json</code> to validate a saved file.</p>
+          <p class="help">Live mode asks you to type a confirmation phrase in an interactive terminal. Use <code>node dist/bin.js check --config copytrade.config.json</code> to validate a saved file.</p>
         </div>
       </div>
     </section>

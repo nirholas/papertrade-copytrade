@@ -2,7 +2,7 @@
 
 > Unofficial copy-trading CLI and TypeScript library for Papertrade (https://papertrade.xyz), the on-chain 1000x synthetic perps exchange on HyperEVM (chain 999). Not affiliated with Papertrade. 1000x leverage can lose the whole margin.
 
-Install and run: `npx papertrade-copytrade --help`. Node 20 or newer.
+Install and run: not on npm yet. Clone the repo, run `npm install && npm run build`, then `node dist/bin.js --help`. Node ^22.20.0 || >=24.5.0.
 
 ## What it does
 - `leaders`: ranks live Papertrade wallets with stats derived from their closed trades (win rate, liquidation rate, average leverage, windowed PnL).

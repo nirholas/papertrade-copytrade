@@ -219,7 +219,7 @@ function build() {
     ...(config.copyExisting ? ['--copy-existing'] : []),
     ...(config.flattenOnKill ? ['--flatten-on-kill'] : []),
   ];
-  const base = `npx papertrade-copytrade follow ${leaders.join(' ')} \\\n  ${flags.join(' \\\n  ')}`;
+  const base = `node dist/bin.js follow ${leaders.join(' ')} \\\n  ${flags.join(' \\\n  ')}`;
   $('out-cmd').textContent = base;
   $('out-json').textContent = JSON.stringify(config, null, 2);
   $('out-live').textContent = `export PAPERTRADE_WALLET_KEY=<your wallet private key, set in your own terminal>\n${base} \\\n  --live`;

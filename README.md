@@ -1,15 +1,13 @@
 # papertrade-copytrade
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0a8f5b?style=flat-square)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://github.com/nirholas/papertrade-copytrade)
 [![HyperEVM](https://img.shields.io/badge/HyperEVM-chain_999-0a8f5b?style=flat-square)](https://papertrade.xyz)
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/papertrade-copytrade?style=flat-square&color=0a8f5b)](https://github.com/nirholas/papertrade-copytrade/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/nirholas/papertrade-copytrade?style=flat-square&color=0a8f5b)](https://github.com/nirholas/papertrade-copytrade/commits/main)
+[![Dry run default](https://img.shields.io/badge/mode-dry_run_by_default-0a8f5b?style=flat-square)](#quick-start)
 [![Unofficial](https://img.shields.io/badge/community-unofficial-lightgrey?style=flat-square)](#the-papertrade-toolkit)
 
 [Live site](https://papertrade-copytrade.pages.dev) · [Issues](https://github.com/nirholas/papertrade-copytrade/issues) · [Discussions](https://github.com/nirholas/papertrade-copytrade/discussions) · [Papertrade](https://papertrade.xyz) · [Toolkit](#the-papertrade-toolkit)
 
-Unofficial copy-trading CLI and library for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x synthetic perps exchange on HyperEVM (chain 999). Not affiliated with Papertrade. **1000x leverage can lose your whole margin in seconds, and a leader's past results predict nothing.**
+papertrade-copytrade is an unofficial copy-trading CLI and TypeScript library for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x synthetic perps exchange on Hyperliquid HyperEVM (chain 999). Despite the name, Papertrade is not paper trading: positions use real USDC margin, so a copied trade can lose real money. Not affiliated with Papertrade. **1000x leverage can lose your whole margin in seconds, and a leader's past results predict nothing.**
 
 It ranks live leaders, streams a leader's wallet, and mirrors their opens and closes into your account with a trading-only session key, stopping at limits you set first. Dry run is the default.
 
@@ -17,12 +15,23 @@ Site and config builder: https://papertrade-copytrade.pages.dev
 
 ![Screenshot: the leader explorer table with win rate, liquidation rate and average leverage per wallet, above a config builder that prints the exact CLI command and config JSON next to a red risk notice.](docs/screenshot.png)
 
+## Install
+
+papertrade-copytrade is not on npm yet, so run it from a clone. It needs Node `^22.20.0 || >=24.5.0`.
+
+```sh
+git clone https://github.com/nirholas/papertrade-copytrade
+cd papertrade-copytrade
+npm install && npm run build
+node dist/bin.js --help
+```
+
 ## Quick start
 
 ```sh
-npx papertrade-copytrade leaders --window 7d --sort low-leverage
-npx papertrade-copytrade inspect 0x...leader
-npx papertrade-copytrade follow 0x...leader \
+node dist/bin.js leaders --window 7d --sort low-leverage
+node dist/bin.js inspect 0x...leader
+node dist/bin.js follow 0x...leader \
   --account 0x...you --sizing fixed:250 --leverage cap:50 \
   --max-margin-per-trade 300 --max-total-margin 1000 --max-leverage 50 \
   --max-positions 3 --daily-loss-limit 200 --markets BTC,ETH \
@@ -35,7 +44,7 @@ To go live, set the wallet key in your own terminal and add `--live`:
 
 ```sh
 export PAPERTRADE_WALLET_KEY=0x...   # only registers a session key
-npx papertrade-copytrade follow ... --live
+node dist/bin.js follow ... --live
 ```
 
 You must type `start live copying` in an interactive terminal. Pipes, cron and CI are refused.
@@ -135,15 +144,49 @@ Tests replay recorded real wallet streams through the engine (`test/fixtures/`).
 
 ## Deploy
 
-```sh
-gh repo create nirholas/papertrade-copytrade --public --source . --push
-npm run build:site && cd site && npx wrangler pages deploy
-npm publish
-```
+The site in `site/` is a Cloudflare Pages project (`npm run deploy:site` builds it and runs `wrangler pages deploy`, which needs a Cloudflare login). The package is not published to npm yet.
+
+## FAQ
+
+### What is papertrade-copytrade?
+
+A command-line copy trader for Papertrade. `leaders` ranks live wallets with stats from their closed trades, `inspect` shows one wallet, and `follow` mirrors one to ten leaders' opens and closes into your account behind guardrails you must set.
+
+### Is Papertrade paper trading?
+
+No. Papertrade is a real on-chain perps exchange on HyperEVM with USDC margin and up to 1000x leverage. Only dry run mode, the default here, risks nothing: it logs `would_sign`, `simulated_open` and `simulated_close` and submits nothing.
+
+### How do I install it?
+
+Clone the repo, then `npm install && npm run build` and run `node dist/bin.js`. It is not on npm yet, so `npx papertrade-copytrade` does not work today.
+
+### Can it spend or withdraw my funds?
+
+It can open and close positions, nothing else. Live mode uses `PAPERTRADE_WALLET_KEY` once to register a trading-only session key, which the CLI states cannot withdraw. The key is never logged, and state is saved to a file with mode 0600.
+
+### How do I go live?
+
+Add `--live`, set `PAPERTRADE_WALLET_KEY` in your own shell, and type `start live copying` when asked. The prompt needs an interactive terminal, so pipes, cron and CI are refused.
+
+### Which guardrails are required?
+
+All nine: max margin per trade, max total margin, max leverage, max open positions, daily loss limit, markets allowlist, cooldown, kill-switch file and max slippage. `follow` refuses to start if any is missing, and there are no permissive defaults.
+
+### Why was a copy skipped with `notional_below_minimum`?
+
+Papertrade requires $10 margin and $10,000 notional. If your sizing and leverage cannot reach $10,000 notional inside your guardrails, the copy is skipped and the reason is logged instead of being rounded up.
+
+### What happens to copied positions when I stop?
+
+They stay open. Use the kill-switch file with `--flatten-on-kill` to close every mirrored position, or close them on papertrade.xyz.
+
+### Why does the leaders table show a dash under open?
+
+The live leaderboard currently omits the open-position count, so the column is a dash. The other columns come from the leaderboard and each wallet's recent closed trades.
 
 ## The Papertrade toolkit
 
-Nine open-source building blocks for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x perps exchange on Hyperliquid HyperEVM. Use them together or on their own.
+Ten open-source building blocks for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x perps exchange on Hyperliquid HyperEVM. Use them together or on their own.
 
 | Project | What it does |
 |---|---|
